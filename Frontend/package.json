@@ -4,8 +4,8 @@
   "private": true,
   "packageManager": "npm@10.9.8",
   "engines": {
-    "node": "24.18.0",
-    "npm": "11.16.0"
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
   },
   "scripts": {
     "ng": "ng",

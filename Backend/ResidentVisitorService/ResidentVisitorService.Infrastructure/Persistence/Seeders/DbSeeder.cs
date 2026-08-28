@@ -48,21 +48,23 @@ public class DbSeeder
     /// <summary>Seeds RefSets from the embedded ref_sets.csv — adds missing rows and updates changed ones.</summary>
     private async Task SeedRefSetsAsync()
     {
-        var records = ReadCsv<RefSet>(ResidentVisitorConstants.Seeder.RefSetsCsvFile);
+        var records = ReadCsv<RefSetSeedDto>(ResidentVisitorConstants.Seeder.RefSetsCsvFile);
 
-        var existingRefSets = await _context.RefSets.ToDictionaryAsync(rs => rs.Id);
+        var existingRefSets = await _context.RefSets.ToDictionaryAsync(rs => rs.Code);
 
         var newRefSets = new List<RefSet>();
         var updatedCount = 0;
 
         foreach (var r in records)
         {
-            if (existingRefSets.TryGetValue(r.Id, out var existing))
+            var code = r.Code.Trim();
+            var description = r.Description.Trim();
+
+            if (existingRefSets.TryGetValue(code, out var existing))
             {
-                if (existing.Code != r.Code || existing.Description != r.Description)
+                if (existing.Description != description)
                 {
-                    existing.Code = r.Code;
-                    existing.Description = r.Description;
+                    existing.Description = description;
                     existing.UpdatedAt = DateTime.UtcNow;
                     updatedCount++;
                 }
@@ -70,10 +72,17 @@ public class DbSeeder
                 continue;
             }
 
-            r.IsActive = true;
-            r.CreatedAt = DateTime.UtcNow;
-            r.UpdatedAt = DateTime.UtcNow;
-            newRefSets.Add(r);
+            newRefSets.Add(
+                new RefSet
+                {
+                    Id = r.Id,
+                    Code = code,
+                    Description = description,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         if (newRefSets.Count == 0 && updatedCount == 0)
@@ -85,7 +94,6 @@ public class DbSeeder
         if (newRefSets.Count > 0)
         {
             await _context.RefSets.AddRangeAsync(newRefSets);
-            await _context.Database.ExecuteSqlRawAsync(ResidentVisitorConstants.Seeder.FlushSql);
         }
 
         await _context.SaveChangesAsync();
@@ -100,7 +108,7 @@ public class DbSeeder
     /// <summary>Seeds RefTerms from the embedded ref_terms.csv — adds missing rows and updates changed ones.</summary>
     private async Task SeedRefTermsAsync()
     {
-        var records = ReadCsv<RefTerm>(ResidentVisitorConstants.Seeder.RefTermsCsvFile);
+        var records = ReadCsv<RefTermSeedDto>(ResidentVisitorConstants.Seeder.RefTermsCsvFile);
 
         var existingRefTerms = await _context.RefTerms.ToDictionaryAsync(rt => rt.Id);
 
@@ -109,17 +117,20 @@ public class DbSeeder
 
         foreach (var r in records)
         {
+            var code = r.Code.Trim();
+            var displayName = r.DisplayName.Trim();
+
             if (existingRefTerms.TryGetValue(r.Id, out var existing))
             {
                 if (
                     existing.RefSetId != r.RefSetId
-                    || existing.Code != r.Code
-                    || existing.DisplayName != r.DisplayName
+                    || existing.Code != code
+                    || existing.DisplayName != displayName
                 )
                 {
                     existing.RefSetId = r.RefSetId;
-                    existing.Code = r.Code;
-                    existing.DisplayName = r.DisplayName;
+                    existing.Code = code;
+                    existing.DisplayName = displayName;
                     existing.UpdatedAt = DateTime.UtcNow;
                     updatedCount++;
                 }
@@ -127,10 +138,18 @@ public class DbSeeder
                 continue;
             }
 
-            r.IsActive = true;
-            r.CreatedAt = DateTime.UtcNow;
-            r.UpdatedAt = DateTime.UtcNow;
-            newRefTerms.Add(r);
+            newRefTerms.Add(
+                new RefTerm
+                {
+                    Id = r.Id,
+                    RefSetId = r.RefSetId,
+                    Code = code,
+                    DisplayName = displayName,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         if (newRefTerms.Count == 0 && updatedCount == 0)
@@ -179,5 +198,20 @@ public class DbSeeder
         );
 
         return csv.GetRecords<T>().ToList();
+    }
+
+    private sealed class RefSetSeedDto
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+    }
+
+    private sealed class RefTermSeedDto
+    {
+        public Guid Id { get; set; }
+        public Guid RefSetId { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
     }
 }

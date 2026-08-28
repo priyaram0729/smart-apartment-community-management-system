@@ -94,6 +94,7 @@ public class DbSeeder
             }
 
             r.RefSetId = refSet.Id;
+            r.RefSet = null;
             r.CreatedAt = DateTime.UtcNow;
             r.UpdatedAt = DateTime.UtcNow;
             newTerms.Add(r);

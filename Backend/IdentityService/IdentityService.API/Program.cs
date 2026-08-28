@@ -222,15 +222,15 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// using (var scope = app.Services.CreateScope())
-// {
-//     var services = scope.ServiceProvider;
-//     var context = services.GetRequiredService<AppDbContext>();
-//     await context.Database.MigrateAsync();
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<AppDbContext>();
+    await context.Database.MigrateAsync();
 
-//     // var seeder = services.GetRequiredService<DatabaseSeeder>();
-//     // await seeder.SeedAsync();
-// }
+    var seeder = services.GetRequiredService<DatabaseSeeder>();
+    await seeder.SeedAsync();
+}
 
 /// <summary>
 /// Activates the registered IExceptionHandler(s) for the request pipeline.
